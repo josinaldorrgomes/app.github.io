@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia do Portfólio</title>
+<meta name="claude:search" content="Protótipo de portfólio pessoal em página única, com tema inspirado no Guia do Mochileiro das Galáxias em tons escuros e suaves. O visitante navega por início, catálogo de projetos com filtro e busca, verbete detalhado de cada projeto, página sobre e formulário de contato. Feito com Bootstrap 6 alpha, navbar com menu de projetos e gaveta no celular.">
+
+<!-- Bootstrap 6 (alpha) + ícones + fontes -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+/* VOICE: bem-humorado e sereno, como um verbete do Guia lido com calma numa nave silenciosa.
+   IDEA: o próprio Guia — um aparelho de bolso cujo visor mostra verbetes; cada projeto é um verbete.
+   PICTURE: o Guia desenhado em SVG, visor com DON'T PANIC em letras amigáveis, sobre céu estrelado discreto.
+   COLOUR/TYPE: espaço quase-preto esverdeado, verde-visor suave (primário), amarelo-toalha só no aviso; Outfit + Inter + JetBrains Mono.
+   LAYOUT: navbar fixa com menu de projetos; cada rota é uma "página" do Guia; conteúdo até 1240px. */
+
+/* Tokens do Bootstrap 6 reescritos para a paleta do Guia (tema escuro fixo) */
+:root{
+  --space:#0b1210; --space-2:#101a17; --space-3:#16231f; --line:#24342f;
+  --paper:#e9ecE4; --mist:#b4bfb8; --dim:#7f8c86;
+  --guide:#8fcfa8; --guide-deep:#5fa880; --towel:#e8cf7a;
+  --bs-body-font-family:"Inter",system-ui,sans-serif;
+  --bs-bg-body:var(--space); --bs-bg-1:var(--space-2); --bs-bg-2:var(--space-3); --bs-bg-3:#1c2b26;
+  --bs-fg-body:var(--paper); --bs-fg-1:#dde2da; --bs-fg-2:var(--mist); --bs-fg-3:var(--dim);
+  --bs-border-body:var(--line); --bs-border-muted:var(--line); --bs-border-subtle:#1b2925; --bs-border-color:var(--line);
+  --bs-primary-base:var(--guide); --bs-primary-bg:var(--guide); --bs-primary-fg:var(--guide); --bs-primary-fg-emphasis:#bfe7cd;
+  --bs-primary-bg-subtle:#16302a; --bs-primary-bg-muted:#1f4035; --bs-primary-border:#3b6e58; --bs-primary-contrast:#0b1611;
+  --bs-primary-focus-ring:color-mix(in oklch,var(--guide) 55%,var(--space));
+  --bs-accent-base:var(--towel); --bs-accent-bg:var(--towel); --bs-accent-fg:var(--towel); --bs-accent-fg-emphasis:#f4e3a8;
+  --bs-accent-bg-subtle:#2b2816; --bs-accent-border:#6b5f2e; --bs-accent-contrast:#1a1608;
+}
+*{min-width:0}
+body{background:var(--space);font-size:16.5px;line-height:1.6;overflow-x:clip}
+h1,h2,h3,.font-display{font-family:"Outfit",sans-serif;letter-spacing:-.01em}
+h1,h2{text-wrap:balance;line-height:1.08}
+.mono{font-family:"JetBrains Mono",monospace}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(4vw,16px)}
+.band{padding-block:clamp(32px,5vw,72px)}
+:focus-visible{outline:2px solid var(--guide);outline-offset:3px}
+html{scroll-padding-top:80px}
+#app:focus{outline:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- Céu estrelado discreto (fixo, atrás de tudo) -->
+<style>
+.sky{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(1px 1px at 12% 18%,#fff9 50%,transparent),radial-gradient(1px 1px at 78% 12%,#fff7 50%,transparent),
+    radial-gradient(1.5px 1.5px at 42% 66%,#fff6 50%,transparent),radial-gradient(1px 1px at 88% 74%,#fff8 50%,transparent),
+    radial-gradient(1px 1px at 24% 86%,#fff5 50%,transparent),radial-gradient(1px 1px at 62% 34%,#fff6 50%,transparent),
+    radial-gradient(1.5px 1.5px at 6% 52%,#fff4 50%,transparent),radial-gradient(1px 1px at 94% 40%,#fff6 50%,transparent),
+    radial-gradient(60vw 40vw at 85% -10%,#1d3a3044,transparent 70%),radial-gradient(50vw 40vw at -10% 110%,#2a2a1a33,transparent 70%);
+  background-size:420px 420px,520px 520px,380px 380px,600px 600px,460px 460px,340px 340px,500px 500px,560px 560px,100% 100%,100% 100%;}
+</style>
+<div class="sky" aria-hidden="true"></div>
+
+<!-- NAVBAR -->
+<style>
+.navbar.guide-nav{background:rgb(11 18 16 / .86)!important;--bs-navbar-active-color:var(--guide);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:1030}
+.guide-nav .navbar-brand{display:flex;align-items:center;gap:.6rem;font-family:"Outfit",sans-serif;font-weight:500}
+.guide-nav .brand-mark{width:34px;height:34px;flex:none}
+.guide-nav .nav-link{min-height:44px;display:flex;align-items:center;gap:.4rem}
+.guide-nav .nav-link.active{border-color:transparent!important;box-shadow:inset 0 -2px 0 var(--guide)}
+.guide-nav .menu{--bs-menu-min-width:17rem}
+.guide-nav .menu-item small{display:block;color:var(--dim);font-size:.8rem}
+.drawer{background:var(--space-2);border-inline-start:1px solid var(--line)}
+.drawer .btn-close{--bs-btn-close-opacity:.8;width:1.5rem;height:1.5rem}
+</style>
+<nav class="navbar guide-nav sticky-top lg:navbar-expand" aria-label="Navegação principal">
+  <div class="container">
+    <a class="navbar-brand" href="#inicio">
+      <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true">
+        <rect x="3" y="2" width="28" height="30" rx="6" fill="#16231f" stroke="#3b6e58"/>
+        <rect x="7" y="6" width="20" height="13" rx="2.5" fill="#0b1611"/>
+        <text x="17" y="15.5" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="7.5" fill="#e8cf7a">42</text>
+        <circle cx="12" cy="25" r="2" fill="#8fcfa8"/><circle cx="22" cy="25" r="2" fill="#3b6e58"/>
+      </svg>
+      Guia do Portfólio
+    </a>
+
+    <button class="btn btn-icon navbar-toggler" type="button" data-bs-toggle="drawer" data-bs-target="#navDrawer" aria-controls="navDrawer" aria-label="Abrir menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <dialog class="drawer drawer-end" id="navDrawer" aria-labelledby="navDrawerTitle">
+      <div class="drawer-header">
+        <h2 class="drawer-title fs-lg" id="navDrawerTitle">Para onde, mochileiro?</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Fechar"></button>
+      </div>
+      <div class="drawer-body">
+        <ul class="navbar-nav lg:ms-auto">
+          <li class="nav-item"><a class="nav-link" data-route="inicio" href="#inicio"><i class="bi bi-house"></i>Início</a></li>
+          <li class="nav-item">
+            <button class="nav-link" type="button" data-route="projetos" data-bs-toggle="menu" aria-expanded="false">
+              <i class="bi bi-stars"></i>Projetos <i class="bi bi-chevron-down small"></i>
+            </button>
+            <div class="menu" id="menuProjetos">
+              <a class="menu-item" href="#projetos"><span><strong>Catálogo completo</strong><small>Todos os verbetes, com filtro e busca</small></span></a>
+              <hr class="menu-divider">
+              <!-- itens gerados pelo script a partir de PROJETOS -->
+            </div>
+          </li>
+          <li class="nav-item"><a class="nav-link" data-route="sobre" href="#sobre"><i class="bi bi-person"></i>Sobre</a></li>
+          <li class="nav-item"><a class="nav-link" data-route="contato" href="#contato"><i class="bi bi-broadcast"></i>Contato</a></li>
+        </ul>
+      </div>
+    </dialog>
+  </div>
+</nav>
+
+<!-- Estilos das views (o conteúdo é renderizado pelo roteador em #app) -->
+<style>
+/* Início */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center;min-height:calc(100svh - 140px)}
+.hero h1{font-size:clamp(2.2rem,5vw,3.4rem);font-weight:500;margin-bottom:1rem}
+.hero .lede{font-size:1.15rem;color:var(--mist);max-width:56ch}
+.sample-note{font-size:.82rem;color:var(--dim)}
+.device{width:100%;max-width:520px;justify-self:center;filter:drop-shadow(0 30px 50px #0008)}
+.device .screen-glow{animation:glow 6s ease-in-out infinite}
+@keyframes glow{50%{opacity:.55}}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line)}
+.facts div{padding:1.2rem 1rem}.facts div+div{border-inline-start:1px solid var(--line)}
+.facts strong{display:block;font:500 2rem/1.1 "Outfit",sans-serif;color:var(--paper)}
+.facts span{color:var(--dim);font-size:.9rem}
+@media(max-width:860px){.hero{grid-template-columns:1fr;min-height:0}.device{max-width:380px;order:-1}}
+@media(max-width:560px){.facts{grid-template-columns:1fr}.facts div+div{border-inline-start:0;border-top:1px solid var(--line)}}
+
+/* Cartões de projeto */
+.proj.card{--bs-card-bg:var(--space-2);--bs-card-border-color:var(--line);height:100%;transition:transform .25s,border-color .25s}
+.proj.card:hover{transform:translateY(-3px);border-color:var(--bs-primary-border)}
+.proj .thumb{aspect-ratio:16/9;border-bottom:1px solid var(--line);display:block;background:var(--space-3)}
+.proj .card-title{font-family:"Outfit",sans-serif;font-weight:500;font-size:1.25rem}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.filters{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.filters .btn{min-height:40px}
+@media(max-width:560px){.filters .ms-auto{margin-inline-start:0!important;max-width:none!important;flex-basis:100%!important}}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:2.5rem;text-align:center;color:var(--mist)}
+
+/* Verbete (detalhe) */
+.entry-head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.entry-head .thumb{border-radius:16px;border:1px solid var(--line);aspect-ratio:16/10}
+.entry-head h1{font-size:clamp(2rem,4.4vw,3rem);font-weight:500}
+.panel{background:var(--space-2);border:1px solid var(--line);border-radius:14px;padding:1.4rem}
+.panel dt{color:var(--dim);font-weight:500;font-size:.85rem}.panel dd{margin-bottom:.9rem}
+.improb .bar{height:8px;border-radius:99px;background:var(--space-3);overflow:hidden}
+.improb .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--guide-deep),var(--guide))}
+.screen-quote{font-family:"JetBrains Mono",monospace;font-size:.92rem;background:#08100d;border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem;color:var(--guide)}
+@media(max-width:860px){.entry-head{grid-template-columns:1fr}}
+
+/* Sobre */
+.timeline{list-style:none;padding:0;margin:0;border-inline-start:1px solid var(--line)}
+.timeline li{position:relative;padding:0 0 1.6rem 1.6rem}
+.timeline li::before{content:"";position:absolute;left:-6px;top:.45rem;width:11px;height:11px;border-radius:50%;background:var(--space);border:2px solid var(--guide)}
+.timeline .when{color:var(--guide);font-size:.85rem;font-weight:600}
+.kit{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:.8rem}
+.kit div{background:var(--space-2);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.kit i{color:var(--guide);font-size:1.3rem}
+
+/* Contato e 404 */
+.form-control{font-size:16px;min-height:46px;background:var(--space-2)}
+.lost{min-height:60svh;display:grid;place-items:center;text-align:center}
+</style>
+
+<main id="app" class="wrap band" tabindex="-1" aria-live="polite">
+  <p class="fg-3">Carregando o Guia…</p>
+</main>
+
+<!-- RODAPÉ -->
+<style>
+.foot{border-top:1px solid var(--line);color:var(--dim);font-size:.9rem}
+.foot a{color:var(--mist)}
+</style>
+<footer class="foot">
+  <div class="wrap py-5 d-flex flex-wrap gap-3 justify-content-between align-items-center">
+    <span><i class="bi bi-moon-stars me-1"></i>Até mais, e obrigado por todos os projetos.</span>
+    <span class="mono">Protótipo · Bootstrap 6.0.0-alpha.2 · <span id="ano"></span></span>
+  </div>
+</footer>
+
+<!-- Bootstrap 6: o bundle agora é um módulo ES (sem window.bootstrap) -->
+<script type="module">
+import { Drawer } from "https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js";
+
+/* ==== DADOS EDITÁVEIS ==================================================
+   Conteúdo de exemplo: troque PERFIL e PROJETOS pelos seus dados reais. */
+const PERFIL = {
+  nome: "Seu Nome",
+  titulo: "Professor e desenvolvedor de software",
+  resumo: "Ensino Segurança da Informação, Sistemas Distribuídos e IoT, e construo sistemas web que transformam aula em produto. Este Guia reúne os projetos que visitei pela galáxia.",
+  email: "voce@exemplo.com",
+  github: "https://github.com/josinaldorrgomes",
+  linkedin: "https://www.linkedin.com/",
+  fatos: [["6","projetos catalogados"],["4","áreas de atuação"],["42","a resposta, como sempre"]],
+  trajetoria: [
+    ["Hoje","Docência no ensino superior","Segurança da Informação, Sistemas Distribuídos, IoT e Programação Orientada a Objetos."],
+    ["Em paralelo","Desenvolvimento web","Aplicações em React com TypeScript e back-ends para projetos próprios e de alunos."],
+    ["Pesquisa","Sistemas adaptativos","Telemetria comportamental aplicada a decisões financeiras e empreendedoras."]
+  ],
+  kit: [["bi-shield-lock","Segurança da Informação","Tríade CIA, controle de acesso, resposta a incidentes"],
+        ["bi-diagram-3","Sistemas Distribuídos","Tolerância a falhas, nuvem e edge"],
+        ["bi-broadcast-pin","IoT","LPWAN, LoRaWAN, MQTT, estudos de caso"],
+        ["bi-filetype-tsx","React + TypeScript","Componentes, hooks e tipagem forte"],
+        ["bi-cpu","Sistemas Operacionais","Processos, arquivos, E/S, mobile"],
+        ["bi-boxes","Orientação a Objetos","Java, UML, arquitetura em camadas"]]
+};
+
+const PROJETOS = [
+  { id:"pizzanet", nome:"PizzaNet", area:"Web", status:"Em desenvolvimento", ano:"2026",
+    resumo:"Sistema de pedidos para pizzaria, do cardápio ao acompanhamento da entrega.",
+    descricao:"Aplicação web para uma pizzaria: cardápio navegável, montagem do pedido, carrinho e painel para a cozinha acompanhar cada pizza do forno à porta.",
+    stack:["JavaScript","HTML/CSS","Git"], papel:"Autor e desenvolvedor", improb:38,
+    desafios:["Modelar pedidos com vários sabores por pizza","Manter o carrinho consistente entre telas"],
+    repo:"https://github.com/josinaldorrgomes/pizzanet", demo:"", hue:30 },
+  { id:"decisao-adaptativa", nome:"Plataforma de decisão adaptativa", area:"Pesquisa", status:"Pesquisa em andamento", ano:"2026",
+    resumo:"SaaS que adapta trilhas de aprendizagem financeira a partir de telemetria de comportamento.",
+    descricao:"Sistema de suporte à decisão financeira e empreendedora que observa como a pessoa usa a plataforma e ajusta a arquitetura de escolha e as trilhas apresentadas.",
+    stack:["React","TypeScript","Node.js","PostgreSQL"], papel:"Pesquisador e arquiteto", improb:72,
+    desafios:["Coletar telemetria sem invadir a privacidade","Explicar ao usuário por que a trilha mudou"],
+    repo:"", demo:"", hue:150 },
+  { id:"lab-seguranca", nome:"Laboratório de Segurança", area:"Segurança", status:"Em uso em sala", ano:"2026",
+    resumo:"Ambiente de exercícios práticos de controle de acesso e resposta a incidentes.",
+    descricao:"Conjunto de cenários para aulas: contas com permissões erradas para corrigir, registros de um incidente simulado para investigar e um roteiro de contenção.",
+    stack:["Linux","Docker","Python"], papel:"Autor do material", improb:55,
+    desafios:["Cenários reprodutíveis em qualquer máquina","Correção guiada por evidências"],
+    repo:"", demo:"", hue:0 },
+  { id:"monitor-lorawan", nome:"Monitor LoRaWAN", area:"IoT", status:"Protótipo", ano:"2026",
+    resumo:"Painel para sensores de longa distância com alertas de bateria e sinal.",
+    descricao:"Recebe leituras de sensores LoRaWAN via MQTT, guarda a série histórica e avisa quando um nó perde sinal ou está com bateria fraca.",
+    stack:["MQTT","Node-RED","InfluxDB"], papel:"Desenvolvedor", improb:61,
+    desafios:["Lidar com mensagens que chegam fora de ordem","Economizar energia nos nós"],
+    repo:"", demo:"", hue:200 },
+  { id:"kit-react-ts", nome:"Kit React + TypeScript", area:"Didático", status:"Publicado para turmas", ano:"2026",
+    resumo:"Sequência de exercícios para aprender React com TypeScript do zero.",
+    descricao:"Exercícios curtos e progressivos: do primeiro componente tipado até rotas, formulários e consumo de API, cada um com gabarito comentado.",
+    stack:["React","TypeScript","Vite"], papel:"Autor", improb:24,
+    desafios:["Introduzir tipos sem assustar quem começa","Gabaritos que explicam o porquê"],
+    repo:"", demo:"", hue:260 },
+  { id:"simulador-sd", nome:"Simulador de Sistemas Distribuídos", area:"Didático", status:"Ideia em rascunho", ano:"2027",
+    resumo:"Visualização de eleição de líder, consenso e falhas de rede para a sala de aula.",
+    descricao:"Simulador visual em que o aluno derruba nós, atrasa mensagens e observa o algoritmo de consenso reagir passo a passo.",
+    stack:["TypeScript","Canvas"], papel:"Idealizador", improb:89,
+    desafios:["Mostrar o tempo de forma compreensível","Permitir pausar e voltar passos"],
+    repo:"", demo:"", hue:100 }
+];
+/* ====================================================================== */
+
+const $ = (s, r=document) => r.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const app = $("#app");
+let filtroArea = "Todos", busca = "";
+
+/* Miniatura gerada: um planeta por projeto, matiz própria */
+const thumb = (p, cls="thumb") => {
+  const h = p.hue, seed = p.id.length;
+  return `<svg class="${cls}" viewBox="0 0 320 180" role="img" aria-label="Ilustração do projeto ${esc(p.nome)}" preserveAspectRatio="xMidYMid slice">
+    <defs><radialGradient id="g-${p.id}" cx="35%" cy="35%"><stop offset="0" stop-color="hsl(${h} 35% 62%)"/><stop offset="1" stop-color="hsl(${h} 30% 22%)"/></radialGradient></defs>
+    <rect width="320" height="180" fill="#0d1613"/>
+    ${[...Array(14)].map((_,i)=>`<circle cx="${(i*67+seed*13)%320}" cy="${(i*41+seed*7)%180}" r="${i%4?0.8:1.3}" fill="#fff" opacity=".5"/>`).join("")}
+    <ellipse cx="${190+seed*3}" cy="98" rx="98" ry="16" fill="none" stroke="hsl(${h} 30% 60% / .35)" stroke-width="2"/>
+    <circle cx="${190+seed*3}" cy="92" r="46" fill="url(#g-${p.id})"/>
+    <path d="M${150+seed*3} 104 q40 14 84 -6" stroke="hsl(${h} 30% 75% / .25)" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <circle cx="${58}" cy="${48+seed}" r="10" fill="hsl(${(h+40)%360} 25% 55%)" opacity=".7"/>
+  </svg>`;
+};
+
+const cardProjeto = p => `
+  <div class="md:col-6 lg:col-4">
+    <article class="card proj">
+      ${thumb(p)}
+      <div class="card-body d-flex flex-column gap-2">
+        <div class="chips"><span class="badge badge-subtle theme-primary">${esc(p.area)}</span><span class="badge badge-outline theme-secondary">${esc(p.status)}</span></div>
+        <h3 class="card-title mb-0"><a class="stretched-link fg-body" style="text-decoration:none" href="#projeto-${esc(p.id)}">${esc(p.nome)}</a></h3>
+        <p class="fg-2 mb-0">${esc(p.resumo)}</p>
+        <p class="small fg-3 mb-0 mt-auto mono">${p.stack.map(esc).join(" · ")}</p>
+      </div>
+    </article>
+  </div>`;
+
+/* ---------- Views ---------- */
+const views = {
+  inicio: () => `
+    <section class="hero">
+      <div>
+        <p class="fg-primary fw-semibold mb-2">Verbete: ${esc(PERFIL.nome)}</p>
+        <h1>Um guia de bolso para os projetos que construí pela galáxia.</h1>
+        <p class="lede">${esc(PERFIL.resumo)}</p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a class="btn btn-solid theme-primary btn-lg" href="#projetos"><i class="bi bi-rocket-takeoff me-1"></i>Explorar projetos</a>
+          <a class="btn btn-outline theme-secondary btn-lg" href="#contato">Enviar um sinal</a>
+        </div>
+        <p class="sample-note mt-3 mb-0">Conteúdo de exemplo: edite os objetos PERFIL e PROJETOS no script.</p>
+      </div>
+      ${guideDevice()}
+    </section>
+    <div class="facts mt-5">${PERFIL.fatos.map(([n,t])=>`<div><strong>${esc(n)}</strong><span>${esc(t)}</span></div>`).join("")}</div>
+    <section class="mt-6 pt-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <h2 class="fs-3xl mb-0 fw-medium">Verbetes em destaque</h2>
+        <a class="btn btn-text theme-primary" href="#projetos">Ver catálogo completo <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="row g-4">${PROJETOS.slice(0,3).map(cardProjeto).join("")}</div>
+    </section>`,
+
+  projetos: () => {
+    const areas = ["Todos", ...new Set(PROJETOS.map(p=>p.area))];
+    return `
+    <header class="mb-4">
+      <h1 class="fs-4xl fw-medium">Catálogo da Galáxia</h1>
+      <p class="fg-2 mb-0" style="max-width:60ch">Cada projeto é um verbete do Guia. Filtre por área ou procure por nome e tecnologia.</p>
+    </header>
+    <div class="filters mb-4" role="group" aria-label="Filtrar por área">
+      ${areas.map(a=>`<button type="button" class="btn btn-sm ${a===filtroArea?"btn-solid theme-primary":"btn-outline theme-secondary"}" data-area="${esc(a)}" aria-pressed="${a===filtroArea}">${esc(a)}</button>`).join("")}
+      <div class="ms-auto" style="flex:1 1 240px;max-width:320px">
+        <label class="visually-hidden" for="busca">Buscar projetos</label>
+        <input id="busca" class="form-control" type="search" placeholder="Buscar: React, IoT, segurança…" value="${esc(busca)}">
+      </div>
+    </div>
+    <div class="row g-4" id="grade"></div>`;
+  },
+
+  sobre: () => `
+    <div class="row g-6">
+      <div class="lg:col-5">
+        <h1 class="fs-4xl fw-medium">Sobre o mochileiro</h1>
+        <p class="fg-2">${esc(PERFIL.titulo)}. ${esc(PERFIL.resumo)}</p>
+        <div class="screen-quote mt-4">&gt; consulta: "${esc(PERFIL.nome)}"<br>&gt; classificação: praticamente inofensivo, muito curioso.</div>
+        <p class="sample-note mt-3">Conteúdo de exemplo.</p>
+      </div>
+      <div class="lg:col-7">
+        <h2 class="fs-2xl fw-medium mb-4">Rota de viagem</h2>
+        <ol class="timeline">${PERFIL.trajetoria.map(([q,t,d])=>`<li><div class="when">${esc(q)}</div><h3 class="fs-lg fw-semibold mb-1">${esc(t)}</h3><p class="fg-2 mb-0">${esc(d)}</p></li>`).join("")}</ol>
+      </div>
+    </div>
+    <section class="mt-6">
+      <h2 class="fs-2xl fw-medium mb-1">O que levo na toalha</h2>
+      <p class="fg-3 mb-4">As áreas que domino, sempre à mão.</p>
+      <div class="kit">${PERFIL.kit.map(([i,t,d])=>`<div><i class="bi ${i}"></i><h3 class="fs-md fw-semibold mt-2 mb-1">${esc(t)}</h3><p class="small fg-2 mb-0">${esc(d)}</p></div>`).join("")}</div>
+    </section>`,
+
+  contato: () => `
+    <div class="row g-6">
+      <div class="lg:col-5">
+        <h1 class="fs-4xl fw-medium">Enviar um sinal</h1>
+        <p class="fg-2">Parcerias, aulas, projetos ou só um “olá” do outro lado da galáxia.</p>
+        <ul class="list-unstyled d-flex flex-column gap-3 mt-4">
+          <li><i class="bi bi-envelope me-2 fg-primary"></i><span class="mono">${esc(PERFIL.email)}</span></li>
+          <li><i class="bi bi-github me-2 fg-primary"></i><a href="${esc(PERFIL.github)}" target="_blank" rel="noopener">GitHub</a></li>
+          <li><i class="bi bi-linkedin me-2 fg-primary"></i><a href="${esc(PERFIL.linkedin)}" target="_blank" rel="noopener">LinkedIn</a></li>
+        </ul>
+      </div>
+      <div class="lg:col-7">
+        <form id="formContato" class="panel" novalidate>
+          <div class="row g-3">
+            <div class="md:col-6"><label class="form-label" for="cNome">Nome</label><input class="form-control" id="cNome" required autocomplete="name"></div>
+            <div class="md:col-6"><label class="form-label" for="cEmail">E-mail</label><input class="form-control" id="cEmail" type="email" required autocomplete="email"></div>
+            <div class="col-12"><label class="form-label" for="cMsg">Mensagem</label><textarea class="form-control" id="cMsg" rows="5" required></textarea></div>
+            <div class="col-12 d-flex flex-wrap gap-3 align-items-center">
+              <button class="btn btn-solid theme-primary" type="submit"><i class="bi bi-send me-1"></i>Transmitir</button>
+              <span id="formStatus" class="small" role="status"></span>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>`,
+
+  projeto: id => {
+    const i = PROJETOS.findIndex(p=>p.id===id); if (i<0) return views.perdido();
+    const p = PROJETOS[i], ant = PROJETOS[(i-1+PROJETOS.length)%PROJETOS.length], prox = PROJETOS[(i+1)%PROJETOS.length];
+    return `
+    <nav aria-label="Trilha" class="mb-4"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a class="breadcrumb-link" href="#projetos">Projetos</a></li><li class="breadcrumb-divider" aria-hidden="true"></li><li class="breadcrumb-item"><span class="breadcrumb-link active" aria-current="page">${esc(p.nome)}</span></li></ol></nav>
+    <header class="entry-head">
+      <div>
+        <div class="chips mb-3"><span class="badge badge-subtle theme-primary">${esc(p.area)}</span><span class="badge badge-outline theme-secondary">${esc(p.status)}</span></div>
+        <h1>${esc(p.nome)}</h1>
+        <p class="fs-lg fg-2">${esc(p.descricao)}</p>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          ${p.repo?`<a class="btn btn-solid theme-primary" href="${esc(p.repo)}" target="_blank" rel="noopener"><i class="bi bi-github me-1"></i>Repositório</a>`:`<span class="btn btn-outline theme-secondary disabled" aria-disabled="true">Repositório em breve</span>`}
+          ${p.demo?`<a class="btn btn-outline theme-secondary" href="${esc(p.demo)}" target="_blank" rel="noopener">Ver demonstração</a>`:""}
+        </div>
+      </div>
+      ${thumb(p)}
+    </header>
+    <div class="row g-4 mt-4">
+      <div class="lg:col-8">
+        <div class="panel">
+          <h2 class="fs-xl fw-medium">Desafios da viagem</h2>
+          <ul class="mb-0">${p.desafios.map(d=>`<li class="mb-1">${esc(d)}</li>`).join("")}</ul>
+        </div>
+      </div>
+      <div class="lg:col-4">
+        <dl class="panel mb-0">
+          <dt>Papel</dt><dd>${esc(p.papel)}</dd>
+          <dt>Ano</dt><dd>${esc(p.ano)}</dd>
+          <dt>Tecnologias</dt><dd class="chips">${p.stack.map(s=>`<span class="badge badge-subtle theme-secondary">${esc(s)}</span>`).join("")}</dd>
+          <dt>Índice de improbabilidade</dt>
+          <dd class="improb mb-0"><div class="bar" aria-hidden="true"><i style="width:${Number(p.improb)}%"></i></div><span class="small fg-3">${Number(p.improb)}% — quanto o projeto desafiou o esperado</span></dd>
+        </dl>
+      </div>
+    </div>
+    <nav class="d-flex flex-wrap justify-content-between gap-3 mt-5 pt-4 border-top" aria-label="Outros projetos">
+      <a class="btn btn-text theme-secondary" href="#projeto-${esc(ant.id)}"><i class="bi bi-arrow-left me-1"></i>${esc(ant.nome)}</a>
+      <a class="btn btn-text theme-secondary" href="#projeto-${esc(prox.id)}">${esc(prox.nome)}<i class="bi bi-arrow-right ms-1"></i></a>
+    </nav>`;
+  },
+
+  perdido: () => `
+    <section class="lost"><div>
+      <p class="mono fg-primary mb-2">Erro 404</p>
+      <h1 class="fs-4xl fw-medium">Esta página foi demolida para dar passagem a uma via expressa.</h1>
+      <p class="fg-2">Um robô deprimido diria que já esperava por isso. Você, porém, pode voltar.</p>
+      <a class="btn btn-solid theme-primary mt-2" href="#inicio">Não entre em pânico: voltar ao início</a>
+    </div></section>`
+};
+
+/* O Guia: ilustração do hero */
+function guideDevice(){
+  return `<svg class="device" viewBox="0 0 420 470" role="img" aria-label="O Guia, um aparelho de bolso com a tela mostrando: não entre em pânico">
+    <defs>
+      <linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22332d"/><stop offset="1" stop-color="#121c19"/></linearGradient>
+      <radialGradient id="scr" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#173126"/><stop offset="1" stop-color="#07100c"/></radialGradient>
+      <radialGradient id="planet" cx="35%" cy="30%"><stop offset="0" stop-color="#9fbfae"/><stop offset="1" stop-color="#2a4a3e"/></radialGradient>
+    </defs>
+    <circle cx="352" cy="64" r="44" fill="url(#planet)" opacity=".8"/>
+    <ellipse cx="352" cy="70" rx="72" ry="12" fill="none" stroke="#8fcfa855" stroke-width="2"/>
+    <ellipse cx="200" cy="448" rx="150" ry="14" fill="#000" opacity=".35"/>
+    <rect x="58" y="40" width="284" height="396" rx="34" fill="url(#body)" stroke="#3b6e58" stroke-width="1.5"/>
+    <rect x="64" y="46" width="272" height="2" rx="1" fill="#ffffff22"/>
+    <rect x="84" y="72" width="232" height="190" rx="14" fill="url(#scr)" stroke="#0a1511" stroke-width="3"/>
+    <rect class="screen-glow" x="84" y="72" width="232" height="190" rx="14" fill="#8fcfa8" opacity=".08"/>
+    ${[0,1,2,3,4,5,6,7].map(i=>`<line x1="92" x2="308" y1="${86+i*22}" y2="${86+i*22}" stroke="#8fcfa8" stroke-opacity=".05"/>`).join("")}
+    <text x="200" y="152" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="44" fill="#e8cf7a" letter-spacing="1">DON'T</text>
+    <text x="200" y="200" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="44" fill="#e8cf7a" letter-spacing="1">PANIC</text>
+    <text x="200" y="240" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#8fcfa8" opacity=".85">não entre em pânico</text>
+    <rect x="96" y="286" width="208" height="30" rx="8" fill="#0d1613" stroke="#24342f"/>
+    <text x="110" y="306" font-family="JetBrains Mono" font-size="11.5" fill="#7f8c86">&gt; buscar verbete…</text>
+    ${[0,1,2].map(r=>[0,1,2,3].map(c=>`<rect x="${100+c*52}" y="${334+r*28}" width="40" height="18" rx="6" fill="${r===0&&c===0?"#5fa880":"#1b2925"}" stroke="#2c403a"/>`).join("")).join("")}
+    <circle cx="300" cy="420" r="5" fill="#8fcfa8"/>
+  </svg>`;
+}
+
+/* ---------- Roteador por hash (#inicio, #projetos, #projeto-id, #sobre, #contato) ---------- */
+function rota(){
+  const h = decodeURIComponent(location.hash.slice(1)) || "inicio";
+  let html, chave = h;
+  if (h.startsWith("projeto-")) { html = views.projeto(h.slice(8)); chave = "projetos"; }
+  else if (views[h] && h!=="projeto" && h!=="perdido") html = views[h]();
+  else { html = views.perdido(); chave = ""; }
+  app.innerHTML = html;
+
+  document.querySelectorAll(".guide-nav [data-route]").forEach(a=>{
+    const on = a.dataset.route === chave;
+    a.classList.toggle("active", on);
+    on ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current");
+  });
+  const nomes = {inicio:"Início",projetos:"Projetos",sobre:"Sobre",contato:"Contato"};
+  const proj = PROJETOS.find(p=>"projeto-"+p.id===h);
+  document.title = (proj ? proj.nome : nomes[h] || "Perdido no espaço") + " · Guia do Portfólio";
+
+  if (h==="projetos") montarGrade();
+  if (h==="contato") ligarFormulario();
+  try { Drawer.getInstance($("#navDrawer"))?.hide(); } catch(e) {}
+  window.scrollTo({top:0});
+  app.focus({preventScroll:true});
+}
+
+function montarGrade(){
+  const q = busca.trim().toLowerCase();
+  const lista = PROJETOS.filter(p =>
+    (filtroArea==="Todos" || p.area===filtroArea) &&
+    (!q || [p.nome,p.resumo,p.area,...p.stack].join(" ").toLowerCase().includes(q)));
+  $("#grade").innerHTML = lista.length ? lista.map(cardProjeto).join("")
+    : `<div class="col-12"><div class="empty"><i class="bi bi-binoculars fs-3xl d-block mb-2"></i>Nenhum verbete encontrado nesta região da galáxia.<br><button class="btn btn-text theme-primary mt-2" id="limpar" type="button">Limpar filtros</button></div></div>`;
+}
+
+function ligarFormulario(){
+  const f = $("#formContato"), st = $("#formStatus");
+  f.addEventListener("submit", e => {
+    e.preventDefault();
+    if (!f.checkValidity()) { st.className="small fg-warning"; st.textContent="Preencha nome, e-mail válido e mensagem."; return; }
+    st.className="small fg-success";
+    st.textContent="Sinal montado. Protótipo: nada foi enviado — conecte o formulário ao seu back-end.";
+    f.reset();
+  });
+}
+
+/* Eventos delegados da página de projetos */
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-area]");
+  if (b) { filtroArea = b.dataset.area; app.innerHTML = views.projetos(); montarGrade(); $(`[data-area="${CSS.escape(filtroArea)}"]`)?.focus(); }
+  if (e.target.closest("#limpar")) { filtroArea="Todos"; busca=""; app.innerHTML = views.projetos(); montarGrade(); }
+});
+app.addEventListener("input", e => { if (e.target.id==="busca") { busca = e.target.value; montarGrade(); } });
+
+/* Menu "Projetos" da navbar, gerado a partir dos dados */
+$("#menuProjetos").insertAdjacentHTML("beforeend", PROJETOS.map(p =>
+  `<a class="menu-item" href="#projeto-${esc(p.id)}"><span>${esc(p.nome)}<small>${esc(p.area)} · ${esc(p.status)}</small></span></a>`).join(""));
+
+$("#ano").textContent = new Date().getFullYear();
+window.addEventListener("hashchange", rota);
+rota();
+</script>
+</body>
+</html>
